@@ -2,3 +2,4 @@ pygame
 requests
 python-dotenv
 libzim
+ffpyplayer
