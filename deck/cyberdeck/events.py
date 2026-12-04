@@ -10,3 +10,7 @@ class SliderChanged:
 @dataclass(frozen=True)
 class LidChanged:
     open: bool
+
+@dataclass(frozen=True)
+class VolumeChanged:
+    level: str;

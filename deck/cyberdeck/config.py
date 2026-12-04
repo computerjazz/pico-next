@@ -6,7 +6,7 @@ from dotenv import load_dotenv
 
 # Slider position (0 = leftmost) -> experience name. Names with no registered
 # experience yet are ignored by the shell.
-DEFAULT_SLIDER_MAP = {0: "launcher", 1: "messages", 2: "games", 3: "wikipedia", 4: "music"}
+DEFAULT_SLIDER_MAP = {0: "wikipedia", 1: "launcher", 2: "messages", 3: "games", 4: "music"}
 
 
 @dataclass(frozen=True)

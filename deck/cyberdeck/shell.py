@@ -3,7 +3,7 @@ import time
 
 import pygame
 
-from cyberdeck.events import LidChanged, SliderChanged
+from cyberdeck.events import LidChanged, SliderChanged, VolumeChanged
 from cyberdeck.ui.theme import H, W
 
 
@@ -39,6 +39,9 @@ class Shell:
                 self.ctx.lid_open = ev.open
                 self.active.on_lid(ev.open)
                 self.ctx.toast("Lid open" if ev.open else "Lid closed", 1.2)
+            elif isinstance(ev, VolumeChanged):
+                self.ctx.toast("Volume: " + ev.level)
+
 
     def _draw_overlays(self):
         ctx, t = self.ctx, self.ctx.theme

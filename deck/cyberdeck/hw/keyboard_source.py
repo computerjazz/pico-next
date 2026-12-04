@@ -1,13 +1,20 @@
-"""Mac dev stand-in for the Pico: Option+1..5 = slider, Option+L = toggle the lid.
+"""Input source for both Mac dev and the deck.
 
-Option (Alt) is the modifier so plain number keys still type normally in Compose.
-On the Pi this gets replaced by an evdev source that emits the same events."""
+Mac: Option+1..5 = slider, Option+L = toggle lid.
+Deck: the Pico's F13-F20 arrive as normal key events, no modifier needed."""
 import pygame
 
-from cyberdeck.events import LidChanged, SliderChanged
+from cyberdeck.events import LidChanged, SliderChanged, VolumeChanged
 
-SLIDER_KEYS = {pygame.K_1: 0, pygame.K_2: 1, pygame.K_3: 2, pygame.K_4: 3, pygame.K_5: 4}
-LID_KEY = pygame.K_l
+# Mac stand-ins
+MAC_SLIDER_KEYS = {pygame.K_1: 0, pygame.K_2: 1, pygame.K_3: 2, pygame.K_4: 3, pygame.K_5: 4}
+MAC_LID_KEY = pygame.K_l
+
+# Pico HID, as SDL scancodes (F13=104 ... F20=111)
+PICO_SLIDERS = {104 + i: i for i in range(5)}   # F13-F17 -> slots 0-4
+PICO_VOL_LOW, PICO_VOL_HIGH, PICO_LID = 109, 110, 111
+
+LID_CLOSED_WHEN_PRESSED = False  # flip if the switch is wired the other way
 
 
 class KeyboardSource:
@@ -16,16 +23,34 @@ class KeyboardSource:
         self._lid_open = True
 
     def consume(self, e):
-        """Offer a raw pygame event. Returns True if it was an emulated hardware key."""
-        if e.type != pygame.KEYDOWN or not (e.mod & pygame.KMOD_ALT):
+        """Offer a raw pygame event. Returns True if it was a (real or emulated) hardware key."""
+        if e.type not in (pygame.KEYDOWN, pygame.KEYUP):
             return False
-        if e.key in SLIDER_KEYS:
-            self._events.append(SliderChanged(SLIDER_KEYS[e.key]))
+        down = e.type == pygame.KEYDOWN
+
+        # Real hardware from the Pico
+        sc = getattr(e, "scancode", None)
+        if sc in PICO_SLIDERS:
+            if down:
+                self._events.append(SliderChanged(PICO_SLIDERS[sc]))
             return True
-        if e.key == LID_KEY:
-            self._lid_open = not self._lid_open
+        if sc == PICO_VOL_HIGH:
+            self._events.append(VolumeChanged("high" if down else "low"))    
+            return True
+        if sc == PICO_LID:
+            self._lid_open = (not down) if LID_CLOSED_WHEN_PRESSED else down
             self._events.append(LidChanged(self._lid_open))
             return True
+
+        # Mac emulation (Option held)
+        if down and (e.mod & pygame.KMOD_ALT):
+            if e.key in MAC_SLIDER_KEYS:
+                self._events.append(SliderChanged(MAC_SLIDER_KEYS[e.key]))
+                return True
+            if e.key == MAC_LID_KEY:
+                self._lid_open = not self._lid_open
+                self._events.append(LidChanged(self._lid_open))
+                return True
         return False
 
     def drain(self):
