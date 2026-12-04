@@ -1,5 +1,6 @@
 import os
-
+os.environ["SDL_AUDIODRIVER"] = "alsa"
+os.environ["AUDIODEV"] = "hdmi:CARD=vc4hdmi,DEV=0"
 import pygame
 
 from cyberdeck.config import load_config
@@ -23,6 +24,7 @@ def main():
     if config.touch == "finger":
         os.environ.setdefault("SDL_TOUCH_MOUSE_EVENTS", "0")   # we translate finger events ourselves
     pygame.init()
+    pygame.mixer.quit()
     screen = open_display(config)
     ctx = Context(screen=screen, theme=Theme(), config=config)
 

@@ -44,43 +44,49 @@ def get_thumbnail(path, size=(160, 90)):
     surf = pygame.image.frombuffer(img.to_bytearray()[0], (w, h), "RGB")
     return pygame.transform.smoothscale(surf, size)
 
-def play_video(screen, path):
-    player = MediaPlayer(str(path))
-    clock = pygame.time.Clock()
-    while True:
-        for e in pygame.event.get():          # you MUST keep pumping events
-            if e.type == pygame.QUIT:
-                pygame.event.post(e)          # re-post so the main loop sees it
-                player.close_player()
-                return
-            if e.type == pygame.KEYDOWN and e.key == pygame.K_ESCAPE:
-                player.close_player()
-                return                        # skip
-
-        frame, val = player.get_frame()
-        if val == "eof":
-            break
-        if frame is not None:
-            img, _ = frame
-            w, h = img.get_size()
-            surf = pygame.image.frombuffer(img.to_bytearray()[0], (w, h), "RGB")
-            screen.blit(pygame.transform.scale(surf, screen.get_size()), (0, 0))
-            pygame.display.flip()
-        if isinstance(val, float) and val > 0:
-            pygame.time.wait(int(val * 1000))
-    player.close_player()
-
 class VideoScreen:
     def __init__(self, ctx):
         self.ctx = ctx
-        self.play_btn = Button((10, 10, 100, 60), "play", lambda: play_video(ctx.screen, path=TEST_PATH))
         self.thumb = get_thumbnail(path=TEST_PATH)
+        self.player = None
 
+        def on_play(path):
+            self.player = MediaPlayer(str(path))
+
+        self.play_btn = Button((10, 10, 100, 60), "play", lambda: on_play(path=TEST_PATH))
+
+    def on_exit(self):
+        self.on_stop()
+
+    def on_stop(self):
+        if self.player:
+            self.player.close_player()
+            self.player = None
 
     def handle(self, e):
         self.play_btn.handle(e)
 
+        if e.type == pygame.QUIT:
+            self.on_stop();
+            return
+        if e.type == pygame.KEYDOWN and e.key == pygame.K_ESCAPE:
+            self.on_stop()
+            return  
+
     def draw(self, screen):
+        if self.player:
+            frame, val = self.player.get_frame()
+            if val == "eof":
+                self.on_stop()
+            if frame is not None:
+                img, _ = frame
+                w, h = img.get_size()
+                surf = pygame.image.frombuffer(img.to_bytearray()[0], (w, h), "RGB")
+                self.ctx.screen.blit(pygame.transform.scale(surf, self.ctx.screen.get_size()), (0, 0))
+                pygame.display.flip()
+            if isinstance(val, float) and val > 0:
+                pygame.time.wait(int(val * 1000))
+            return
         self.play_btn.draw(screen, self.ctx.theme)
         if self.thumb:
             screen.blit(self.thumb, (10, 100))

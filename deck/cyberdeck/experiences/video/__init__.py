@@ -27,6 +27,17 @@ class VideoExperience(Experience):
             self.stack.pop()
 
     # --- events / drawing -------------------------------------------------
+
+    def update(self, dt):
+        cur = self.current()
+        if cur and hasattr(cur, "update"):
+            cur.update(dt)
+
+    def on_exit(self):
+        cur = self.current()
+        if cur and hasattr(cur, "on_exit"):
+            cur.on_exit()
+
     def handle(self, e):
         self.current().handle(e)
 

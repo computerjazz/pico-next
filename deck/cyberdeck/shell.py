@@ -60,7 +60,6 @@ class Shell:
         try:
             while True:
                 dt = clock.tick(30) / 1000
-                self._handle_hardware()
                 for e in pygame.event.get():
                     if e.type == pygame.QUIT:
                         return
@@ -75,6 +74,7 @@ class Shell:
                 self.active.update(dt)
                 self.ctx.screen.fill(self.ctx.theme.bg)
                 self.active.draw(self.ctx.screen)
+                self._handle_hardware()
                 self._draw_overlays()
                 pygame.display.flip()
         finally:
