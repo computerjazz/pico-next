@@ -34,6 +34,10 @@ class WikipediaExperience(Experience):
             self.stack.pop()
 
     # --- events / drawing -------------------------------------------------
+
+    def update(self, dt):
+        self.current().update(dt)
+
     def handle(self, e):
         self.current().handle(e)
 

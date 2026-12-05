@@ -1,3 +1,4 @@
+import time
 import pygame
 from cyberdeck.ui.theme import W, H, TAB_H, SCROLLBAR_W
 from cyberdeck.ui.widgets import Scroll, Button
@@ -29,6 +30,7 @@ class WikipediaSearch():
         self.scroll = Scroll()
         self.article_font_h = self.ctx.theme.tiny.size("x")[1]
         self.max_y = 0
+        self.blink_on = True
 
         padding = 5
         button_h = (H - TAB_H) / 2 - (padding * 2)
@@ -80,30 +82,37 @@ class WikipediaSearch():
                 self.query = self.query[:-1]
                 show_article()
 
-    def draw(self, s):
-        t = self.ctx.theme
-        query_text = f"{self.query}_"
+
+    def update(self, dt):
+        t = time.monotonic()
+        half_secs = (t*2) // 1
+        self.blink_on = half_secs % 2 == 0
+
+    def draw(self, screen):
+
+        theme = self.ctx.theme
+        query_text = f"{self.query}{"_" if self.blink_on else ""}"
         article_start_y = self.article_start_y()
 
-        s.blit(t.font.render(query_text, True, t.green), (self.PADDING, self.PADDING))
+        screen.blit(theme.font.render(query_text, True, theme.green), (self.PADDING, self.PADDING))
 
         if not self.query:
-            lines = wrap("What do you want to learn about today?", t.font, self.CONTAINER_W)
+            lines = wrap("What do you want to learn about today?", theme.font, self.CONTAINER_W)
             for i, line in enumerate(lines):
-                line_h = t.font.size(line)[1]
-                s.blit(t.font.render(line, True, t.dim), (self.PADDING, (H // 2 - line_h) + i * line_h))
+                line_h = theme.font.size(line)[1]
+                screen.blit(theme.font.render(line, True, theme.dim), (self.PADDING, (H // 2 - line_h) + i * line_h))
             return
         
         scroll_offset = self.scroll.y * -1
         line_y = article_start_y + scroll_offset
         for line in self.lines:
             if line:
-                w, h = t.tiny.size(line)
+                w, h = theme.tiny.size(line)
                 if (line_y >= article_start_y):
-                    s.blit(t.tiny.render(line, True, t.accent), (self.PADDING, line_y))
+                    screen.blit(theme.tiny.render(line, True, theme.accent), (self.PADDING, line_y))
                 line_y += h
-        self.scroll_up_btn.draw(s, t)
-        self.scroll_down_btn.draw(s, t)
+        self.scroll_up_btn.draw(screen, theme)
+        self.scroll_down_btn.draw(screen, theme)
 
         results = self.results
         btn_padding = 10
@@ -115,7 +124,7 @@ class WikipediaSearch():
             btn = self.result_btns[i]
             if btn:
              btn.rect = pygame.Rect(self.PADDING, line_y, w + (btn_padding * 2), btn_h)
-             btn.draw(s, t)
+             btn.draw(screen, theme)
             if i < len(results) - 1:
                 line_y += btn_h + 10
         self.max_y = line_y - scroll_offset
