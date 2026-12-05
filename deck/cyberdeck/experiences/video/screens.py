@@ -45,7 +45,10 @@ def get_thumbnail(path, size=(160, 90)):
     return pygame.transform.smoothscale(surf, size)
 
 class VideoScreen:
+
     SCROLL_AMT = 30
+    PADDING = 10
+
     def __init__(self, ctx):
         self.ctx = ctx
         self.player = None
@@ -53,20 +56,22 @@ class VideoScreen:
         self.scroll = Scroll()
         self.gesture = Gesture()
         self.selected_row_idx = 0
-    
 
+        btn_y = 5
+        btn_h = 60
+        padding = self.PADDING
 
         def on_play(path):
             self.player = MediaPlayer(str(path))
 
         for i, item in enumerate(manifest):
             title = item["title"]
-            padding = 10
             btn_h = 60
             thumb_size = 60
             btn_x = thumb_size + padding * 2
             btn_y = i * (btn_h + padding) + padding + self.scroll.y
-            btn = Button((btn_x, btn_y, W - btn_x - SCROLLBAR_W - padding * 2, btn_h), title, lambda i=item: on_play(path=i["path"]), text_size="tiny")
+            btn_w =  W - btn_x - SCROLLBAR_W - padding * 2
+            btn = Button((btn_x, btn_y, btn_w, btn_h), title, lambda i=item: on_play(path=i["path"]), text_size="tiny")
             thumb = get_thumbnail(path=item["path"], size=(thumb_size, thumb_size))
             
             def draw_thumb(t, y):
@@ -79,7 +84,6 @@ class VideoScreen:
             btn_def = { "button": btn, "draw": lambda b=btn, th=thumb, y=btn_y: draw_btn(b, th, y - self.scroll.y) }
 
             self.btns.append(btn_def)
-            padding = 10
             self.scroll_up_btn = Button((W - SCROLLBAR_W - padding, padding, SCROLLBAR_W, H // 2 - padding * 1.5), "^", lambda: setattr(self.scroll, "y", max(0, self.scroll.y - self.SCROLL_AMT)), color=ctx.theme.panel)
             self.scroll_down_btn = Button((W - SCROLLBAR_W - padding, H // 2 + padding / 2, SCROLLBAR_W, H // 2 - padding * 1.5), "v", lambda: setattr(self.scroll, "y", self.scroll.y + self.SCROLL_AMT), color=ctx.theme.panel)
 
