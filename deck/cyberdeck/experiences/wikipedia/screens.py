@@ -66,7 +66,8 @@ class WikipediaSearch():
 
         def show_article():
             self.results = self.wiki.suggest(self.query)
-            self.result_btns = [Button(rect=(0, 0, 0, 0), label=result[0], on_tap=lambda r=result: self.on_select_result(r[1])) for result in self.results]
+            
+            self.result_btns = [Button(rect=(0, 0, 0, 0), label=result[0], on_tap=lambda r=result: (setattr(self, "query", r[0]), self.on_select_result(r[1]))) for result in self.results]
             if self.results and len(self.results):
                 article = self.results[0][1]
                 self.on_select_result(article)
@@ -110,7 +111,7 @@ class WikipediaSearch():
         btn_h = 60
         for i, result in enumerate(results):
             label = result[0]
-            w, h = t.font.size(label)
+            w = W - self.PADDING * 2 - SCROLLBAR_W - btn_padding * 2
             btn = self.result_btns[i]
             if btn:
              btn.rect = pygame.Rect(self.PADDING, line_y, w + (btn_padding * 2), btn_h)
