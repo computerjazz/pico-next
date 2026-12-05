@@ -19,6 +19,7 @@ def wrap(text, font, width):
 class WikipediaSearch():
 
     PADDING = 20
+    CONTAINER_W =  W - PADDING * 2 - SCROLLBAR_W - 5
 
     def __init__(self, ctx, wiki):
         self.ctx = ctx
@@ -39,7 +40,7 @@ class WikipediaSearch():
     def on_select_result(self, article):
         self.scroll.y = 0
         self.title, text = self.wiki.article(article)
-        self.lines = wrap(text, self.ctx.theme.tiny, W - self.PADDING * 2 - SCROLLBAR_W - 5)
+        self.lines = wrap(text, self.ctx.theme.tiny, self.CONTAINER_W)
 
     def article_start_y(self):
         return self.ctx.theme.font.size("x")[1] + (self.PADDING * 2)
@@ -84,6 +85,14 @@ class WikipediaSearch():
         article_start_y = self.article_start_y()
 
         s.blit(t.font.render(query_text, True, t.green), (self.PADDING, self.PADDING))
+
+        if not self.query:
+            lines = wrap("What do you want to learn about today?", t.font, self.CONTAINER_W)
+            for i, line in enumerate(lines):
+                line_h = t.font.size(line)[1]
+                s.blit(t.font.render(line, True, t.dim), (self.PADDING, (H // 2 - line_h) + i * line_h))
+            return
+        
         scroll_offset = self.scroll.y * -1
         line_y = article_start_y + scroll_offset
         for line in self.lines:
