@@ -1,11 +1,10 @@
 import pygame
 from ffpyplayer.player import MediaPlayer
-from cyberdeck.ui.widgets import Button
-from pathlib import Path
+from cyberdeck.ui.widgets import Button, Scroll
+from cyberdeck.ui.theme import W, H, SCROLLBAR_W
 import time
 
-HERE = Path(__file__).resolve().parent
-TEST_PATH = HERE / "data" / "joanbaez.mp4"
+from cyberdeck.experiences.video.data.manifest import manifest
 
 def get_thumbnail(path, size=(160, 90)):
     player = MediaPlayer(str(path), ff_opts={"an": True})
@@ -47,13 +46,37 @@ def get_thumbnail(path, size=(160, 90)):
 class VideoScreen:
     def __init__(self, ctx):
         self.ctx = ctx
-        self.thumb = get_thumbnail(path=TEST_PATH)
+        print(manifest[0])
         self.player = None
+        self.btns = []
+        self.scroll = Scroll()
+
 
         def on_play(path):
             self.player = MediaPlayer(str(path))
 
-        self.play_btn = Button((10, 10, 100, 60), "play", lambda: on_play(path=TEST_PATH))
+        for i, item in enumerate(manifest):
+            title = item["title"]
+            w, h = self.ctx.theme.tiny.size(title)
+            btn_h = 60
+            thumb_size = 60
+            btn_x = 10 + thumb_size + 10
+            btn_y = i * (btn_h + 10) + 10 + self.scroll.y
+            btn = Button((btn_x, btn_y, w + 20, btn_h), title, lambda i=item: on_play(path=i["path"]), text_size="tiny")
+            thumb = get_thumbnail(path=item["path"], size=(thumb_size, thumb_size))
+            
+            def draw_thumb(t, y):
+                ctx.screen.blit(t, (10, y))
+
+            def draw_btn(b=btn, th=thumb, y=btn_y):
+                b.draw(self.ctx.screen, self.ctx.theme)
+                draw_thumb(th, y)
+            btn_def = { "button": btn, "draw": lambda b=btn, th=thumb, y=btn_y: draw_btn(b, th, y) }
+
+            self.btns.append(btn_def)
+            padding = 10
+            self.scroll_up_btn = Button((W - SCROLLBAR_W - padding, padding, SCROLLBAR_W, H // 2 - padding * 1.5), "^", lambda: setattr(self.scroll, "y", max(0, self.scroll.y - 100)), color=ctx.theme.panel)
+            self.scroll_down_btn = Button((W - SCROLLBAR_W - padding, H // 2 + padding / 2, SCROLLBAR_W, H // 2 - padding * 1.5), "v", lambda: setattr(self.scroll, "y", self.scroll.y + 100), color=ctx.theme.panel)
 
     def on_exit(self):
         self.on_stop()
@@ -64,7 +87,11 @@ class VideoScreen:
             self.player = None
 
     def handle(self, e):
-        self.play_btn.handle(e)
+        self.scroll.handle(e, max_scroll=len(self.btns) * 70)
+        self.scroll_up_btn.handle(e)
+        self.scroll_down_btn.handle(e)
+        for btn in self.btns:
+            btn["button"].handle(e)
 
         if e.type == pygame.QUIT:
             self.on_stop();
@@ -87,6 +114,7 @@ class VideoScreen:
             if isinstance(val, float) and val > 0:
                 pygame.time.wait(int(val * 1000))
             return
-        self.play_btn.draw(screen, self.ctx.theme)
-        if self.thumb:
-            screen.blit(self.thumb, (10, 100))
+        for btn in self.btns:
+            btn["draw"]()
+        self.scroll_up_btn.draw(screen, self.ctx.theme)
+        self.scroll_down_btn.draw(screen, self.ctx.theme)

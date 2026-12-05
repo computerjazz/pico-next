@@ -135,7 +135,7 @@ def poll_slider():
     elif t - slot_since > 0.03 and slot_candidate != slot_reported:
         slot_reported = slot_candidate
         if slot_reported is not None:
-            kb.send(SLOT_KEYS[slot_reported])
+            tap(SLOT_KEYS[slot_reported])
 
 # ---------- Main loop ----------
 kb = Keyboard(usb_hid.devices)
@@ -167,6 +167,22 @@ def start_press(ms=150):
     screen_wake_btn.switch_to_output(value=False)
     btn_release_at = time.monotonic() + ms / 1000
 
+def report_state():
+    slot = slot_reported if isinstance(slot_reported, int) else -1
+    low, high, lid = (int(not v) for v in sw_prev)     # 1 = closed
+    print(f"state:{slot},{low},{high},{lid}")
+
+def safe_press(*codes):
+    try:
+        kb.press(*codes)
+        return True
+    except ValueError:        # too many keys held
+        return False
+
+def tap(key):
+    if safe_press(key):
+        kb.release(key)
+
 def handle(line):
     cmd, _, arg = line.strip().partition(":")
     if cmd == "wake_hdmi":
@@ -175,13 +191,16 @@ def handle(line):
         except ValueError:
             return
         start_press(min(max(ms, 20), 5000))    # clamp to 20 ms to 5 s
+    elif cmd == "report":
+        report_state()
     # future commands go here: elif cmd == "...":
 
 while True:
     poll_slider()
     poll_switches()
+    t = time.monotonic()
 
-    if btn_release_at and time.monotonic() >= btn_release_at:
+    if btn_release_at and t >= btn_release_at:
         screen_wake_btn.switch_to_input()
         btn_release_at = None
 
@@ -218,8 +237,8 @@ while True:
             if code is not None:
                 codes = code if isinstance(code, tuple) else (code,)
                 set_mod(mod)
-                kb.press(*codes)
-                active[label] = codes
+                if safe_press(*codes):
+                    active[label] = codes
 
         if laugh_down and paw_down:               # chord formed: cancel both tap actions
             laugh_used = paw_used = True
@@ -229,12 +248,12 @@ while True:
             laugh_down = False
             set_mod(None)
             if not laugh_used:
-                kb.send(K.ENTER)                  # tapped alone = enter
+                tap(K.ENTER)                  # tapped alone = enter
         elif label == "PAW":
             paw_down = False
             set_mod(None)
             if not paw_used:
-                kb.send(K.SPACE)                  # tapped alone = space
+                tap(K.SPACE)                  # tapped alone = space
         elif label in active:
             kb.release(*active.pop(label))
 

@@ -1,6 +1,10 @@
 import os
-os.environ["SDL_AUDIODRIVER"] = "alsa"
-os.environ["AUDIODEV"] = "hdmi:CARD=vc4hdmi,DEV=0"
+import sys
+
+if sys.platform.startswith("linux"):
+    os.environ["SDL_AUDIODRIVER"] = "alsa"
+    os.environ["AUDIODEV"] = "hdmi:CARD=vc4hdmi,DEV=0"
+    
 import pygame
 
 from cyberdeck.config import load_config

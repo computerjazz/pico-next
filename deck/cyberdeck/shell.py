@@ -6,7 +6,6 @@ import pygame
 from cyberdeck.events import LidChanged, SliderChanged, VolumeChanged
 from cyberdeck.ui.theme import H, W
 
-
 class Shell:
     def __init__(self, ctx, experiences, slider_map, start, hw=None, touch=None):
         self.ctx = ctx

@@ -89,7 +89,7 @@ class Button:
     """A rect, a label, and a tap handler. Fires only if the press AND the release
     both land inside the rect, so dragging a finger off the button cancels the tap."""
 
-    def __init__(self, rect, label, on_tap, color=None, stroke_width=0, stroke_color=None, border_radius=12, key_binding=None):
+    def __init__(self, rect, label, on_tap, color=None, stroke_width=0, stroke_color=None, border_radius=12, key_binding=None, text_size=None, auto_size=None):
         self.rect = pygame.Rect(rect)
         self.label = label
         self.on_tap = on_tap
@@ -100,6 +100,8 @@ class Button:
         self.stroke_color = stroke_color;
         self.border_radius = border_radius;
         self.key_binding = key_binding
+        self.text_size = text_size
+        self.auto_size = auto_size
 
     def handle(self, e):
         """Feed every pygame event; returns True if the button used it."""
@@ -124,7 +126,12 @@ class Button:
         base = self.color or theme.blue
         shown = tuple(max(0, c - 35) for c in base) if (self.armed and self.inside) else base
         pygame.draw.rect(surface, shown, self.rect, border_radius=self.border_radius)
-        text = theme.font.render(self.label, True, theme.fg)
+        txt = theme.tiny if self.text_size is "tiny" else theme.font
+        w,h = txt.size(self.label)
+        if self.auto_size:
+            self.rect.w = w + 20
+            self.rect.h = h + 20
+        text = txt.render(self.label, True, theme.fg)
         surface.blit(text, text.get_rect(center=self.rect.center))
         if self.stroke_width and self.stroke_color:
             pygame.draw.rect(surface, self.stroke_color, self.rect, self.stroke_width, border_radius=self.border_radius)
