@@ -67,7 +67,7 @@ class WikipediaSearch():
         def show_article():
             self.results = self.wiki.suggest(self.query)
             
-            self.result_btns = [Button(rect=(0, 0, 0, 0), label=result[0], on_tap=lambda r=result: (setattr(self, "query", r[0]), self.on_select_result(r[1]))) for result in self.results]
+            self.result_btns = [Button(rect=(0, 0, 0, 0), label=result[0], on_tap=lambda r=result: (setattr(self, "query", r[0]), setattr(self, "results", self.wiki.suggest(self.query)) , self.on_select_result(r[1]))) for result in self.results]
             if self.results and len(self.results):
                 article = self.results[0][1]
                 self.on_select_result(article)
