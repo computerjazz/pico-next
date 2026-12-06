@@ -31,14 +31,14 @@ class GamesScreen():
                 button.stroke_color = self.ctx.theme.accent if is_selected else None
                 return btn.rect.h
 
-            item = ListItem(y=btn.rect.y, h=btn.rect.h, draw_func=draw_btn, on_tap_func=btn.on_tap, handle_func=btn.handle)
+            def on_cancel(b=btn):
+                b.armed = False
+
+            item = ListItem(y=btn.rect.y, h=btn.rect.h, draw_func=draw_btn, on_tap_func=btn.on_tap, handle_func=btn.handle, on_cancel_func=on_cancel)
             self.game_btns.append(item)
         self.list_screen = ListScreen(ctx, items=self.game_btns)
 
-
     def handle(self, e):
-
-
         if e.type == pygame.QUIT:
             self.on_stop();
             return
@@ -46,8 +46,6 @@ class GamesScreen():
             self.on_stop()
             return  
         self.list_screen.handle(e)
-
-
 
     def draw(self, s):
         self.list_screen.draw()

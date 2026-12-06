@@ -77,7 +77,10 @@ class VideoScreen:
                 button.stroke_color = self.ctx.theme.accent if is_selected else None
                 return btn.rect.h
 
-            item = ListItem(y=btn.rect.y, h=btn.rect.h, draw_func=draw_btn, on_tap_func=btn.on_tap, handle_func=btn.handle)
+            def on_cancel(b=btn):
+                b.armed = False
+
+            item = ListItem(y=btn.rect.y, h=btn.rect.h, draw_func=draw_btn, on_tap_func=btn.on_tap, handle_func=btn.handle, on_cancel_func=on_cancel)
 
 
             self.items.append(item)

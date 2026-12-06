@@ -6,13 +6,13 @@ from cyberdeck.ui.theme import W, H, SCROLLBAR_W
 from cyberdeck.hw.gesture import Gesture
 
 class ListItem:
-    def __init__(self, y=0, h=0, draw_func=None, handle_func=None, on_tap_func=None):  
+    def __init__(self, y=0, h=0, draw_func=None, handle_func=None, on_tap_func=None, on_cancel_func=None):  
         self.y = y
         self.h = h
         self.draw_func = draw_func
         self.handle_func = handle_func
         self.on_tap_func = on_tap_func
-        self.armed = False
+        self.on_cancel_func = on_cancel_func
 
     def handle(self, e):
         if self.handle_func:
@@ -21,6 +21,10 @@ class ListItem:
     def on_tap(self):
         if self.on_tap_func:
             self.on_tap_func()
+
+    def on_cancel(self):
+        if self.on_cancel_func:
+            self.on_cancel_func()
 
     def draw(self, is_selected=False, y=0):
         return self.draw_func(is_selected=is_selected, y=y)
@@ -101,7 +105,7 @@ class ListScreen:
             self.scroll_up_btn.armed = False
             self.scroll_down_btn.armed = False
             for item in self.items:
-                item.armed = False
+                item.on_cancel()
 
         self.gesture.on_event(e, on_down=on_down, on_move=on_scroll, on_up=on_up, on_cancel=on_cancel)
 
