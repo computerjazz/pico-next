@@ -66,11 +66,8 @@ class VideoScreen:
             btn = Button((btn_x, 0, btn_w, btn_h), title, lambda i=item: on_play(path=i["path"]), text_size="tiny")
             thumb = get_thumbnail(path=item["path"], size=(thumb_size, thumb_size))
 
-            def draw_thumb(thumb, y):
-                ctx.screen.blit(thumb, (10, y))
-
             def draw_btn(button=btn, th=thumb, y=0, is_selected=False):
-                draw_thumb(th, y)
+                ctx.screen.blit(th, (self.PADDING, y))
                 button.rect.y = y
                 button.draw(self.ctx.screen, self.ctx.theme)
                 button.stroke_width = 3 if is_selected else 0
