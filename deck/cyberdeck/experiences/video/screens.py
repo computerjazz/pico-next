@@ -1,7 +1,7 @@
 import pygame
 from ffpyplayer.player import MediaPlayer
-from cyberdeck.ui.widgets import Button, Scroll
-from cyberdeck.ui.theme import W, H, SCROLLBAR_W
+from cyberdeck.ui.widgets import Button
+from cyberdeck.ui.theme import W, SCROLLBAR_W, PADDING
 import time
 
 from cyberdeck.experiences.video.data.manifest import manifest
@@ -47,8 +47,6 @@ def get_thumbnail(path, size=(160, 90)):
 
 class VideoScreen:
 
-    PADDING = 10
-
     def __init__(self, ctx):
         self.ctx = ctx
         self.items = []
@@ -61,13 +59,13 @@ class VideoScreen:
             title = item["title"]
             btn_h = 60
             thumb_size = 60
-            btn_x = thumb_size + self.PADDING * 2
-            btn_w =  W - btn_x - SCROLLBAR_W - self.PADDING * 2
+            btn_x = thumb_size + PADDING * 2
+            btn_w =  W - btn_x - SCROLLBAR_W - PADDING * 2
             btn = Button((btn_x, 0, btn_w, btn_h), title, lambda i=item: on_play(path=i["path"]), text_size="tiny")
             thumb = get_thumbnail(path=item["path"], size=(thumb_size, thumb_size))
 
             def draw_btn(button=btn, th=thumb, y=0, is_selected=False):
-                ctx.screen.blit(th, (self.PADDING, y))
+                ctx.screen.blit(th, (PADDING, y))
                 button.rect.y = y
                 button.draw(self.ctx.screen, self.ctx.theme)
                 button.stroke_width = 3 if is_selected else 0
