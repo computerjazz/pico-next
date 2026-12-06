@@ -9,7 +9,6 @@ class GamesScreen():
         self.ctx = ctx
         self.game_btns = []
 
-
         for item in manifest:
             title = item["title"]
             btn_h = 60

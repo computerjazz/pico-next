@@ -38,7 +38,7 @@ def main():
         "messages": MessagesExperience(ctx, make_backend(config)),
         "games": GamesExperience(ctx),
         "wikipedia": WikipediaExperience(ctx),
-        "music": VideoExperience(ctx),
+        "videos": VideoExperience(ctx),
     }
     hw = KeyboardSource() if config.hw == "keyboard" else None
     touch = TouchTranslator((W, H), config.touch_cal) if config.touch == "finger" else None

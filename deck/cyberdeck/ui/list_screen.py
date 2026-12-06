@@ -2,7 +2,7 @@
 import pygame
 
 from cyberdeck.ui.widgets import Scroll, Button
-from cyberdeck.ui.theme import W, H, SCROLLBAR_W
+from cyberdeck.ui.theme import W, H, SCROLLBAR_W, PADDING
 from cyberdeck.hw.gesture import Gesture
 
 class ListItem:
@@ -34,18 +34,19 @@ class ListItem:
 class ListScreen:
 
     SCROLL_AMT = 30
-    PADDING = 10
 
     # items has is_selected, on_tap, handle, draw(screen, theme) methods
     def __init__(self, ctx, items=[]):
         self.ctx = ctx
         self.player = None
         self.items = items
+        self.item_y = [0] * len(self.items)
+        self.item_h = [0] * len(self.items)
         self.scroll = Scroll()
         self.gesture = Gesture()
         self.selected_item_idx = 0
-        self.scroll_up_btn = Button((W - SCROLLBAR_W - self.PADDING, self.PADDING, SCROLLBAR_W, H // 2 - self.PADDING * 1.5), "^", lambda: setattr(self.scroll, "y", max(0, self.scroll.y - self.SCROLL_AMT)), color=ctx.theme.panel)
-        self.scroll_down_btn = Button((W - SCROLLBAR_W - self.PADDING, H // 2 + self.PADDING / 2, SCROLLBAR_W, H // 2 - self.PADDING * 1.5), "v", lambda: setattr(self.scroll, "y", self.scroll.y + self.SCROLL_AMT), color=ctx.theme.panel)
+        self.scroll_up_btn = Button((W - SCROLLBAR_W - PADDING, PADDING, SCROLLBAR_W, H // 2 - PADDING * 1.5), "^", lambda: setattr(self.scroll, "y", max(0, self.scroll.y - self.SCROLL_AMT)), color=ctx.theme.panel)
+        self.scroll_down_btn = Button((W - SCROLLBAR_W - PADDING, H // 2 + PADDING / 2, SCROLLBAR_W, H // 2 - PADDING * 1.5), "v", lambda: setattr(self.scroll, "y", self.scroll.y + self.SCROLL_AMT), color=ctx.theme.panel)
 
     def move_cursor(self, direction: str):
         n = len(self.items)
@@ -60,12 +61,12 @@ class ListScreen:
             else:
                 self.selected_item_idx = (self.selected_item_idx + 1) % n
 
-        item_h = self.items[0].h if n > 0 else 70
-        row_pos = self.items[self.selected_item_idx].y
+        item_h =self.item_h[self.selected_item_idx]
+        row_pos = self.item_y[self.selected_item_idx]
         if row_pos < 0:
             self.scroll.y = max(0, self.scroll.y + row_pos)
         elif row_pos + item_h > H:
-            self.scroll.y = min(self.scroll.y + (row_pos + item_h - H), len(self.items) * (item_h + self.PADDING) + self.PADDING - (H))
+            self.scroll.y = min(self.scroll.y + (row_pos + item_h - H), len(self.items) * (item_h + PADDING) + PADDING - (H))
 
 
     def handle(self, e):
@@ -111,10 +112,13 @@ class ListScreen:
 
 
     def draw(self): 
-        cur_y = self.PADDING
+        cur_y = PADDING    
         for i, item in enumerate(self.items):
             is_selected = (i == self.selected_item_idx)
-            h = item.draw(is_selected=is_selected, y=cur_y - self.scroll.y)
-            cur_y += h + self.PADDING
+            y = cur_y - self.scroll.y
+            h = item.draw(is_selected=is_selected, y=y)
+            self.item_y[i] = y
+            self.item_h[i] = h
+            cur_y += h + PADDING
         self.scroll_up_btn.draw(self.ctx.screen, self.ctx.theme)
         self.scroll_down_btn.draw(self.ctx.screen, self.ctx.theme)
