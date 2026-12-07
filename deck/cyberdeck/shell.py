@@ -65,9 +65,9 @@ class Shell:
             while True:
                 dt = clock.tick(30) / 1000
                 for e in pygame.event.get():
-                    if e.type == pygame.KEYDOWN and (e.key == pygame.K_LSHIFT or e.key == pygame.K_RSHIFT):
+                    if e.type == pygame.KEYDOWN and e.key in (pygame.K_LSHIFT, pygame.K_RSHIFT):
                         self.shift_down = True
-                    if e.type == pygame.KEYUP and (e.key == pygame.K_LSHIFT or e.key == pygame.K_RSHIFT):
+                    if e.type == pygame.KEYUP and e.key in (pygame.K_LSHIFT, pygame.K_RSHIFT):
                         self.shift_down = False
                     if e.type == pygame.QUIT:
                         return
