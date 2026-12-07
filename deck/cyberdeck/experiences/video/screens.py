@@ -9,6 +9,13 @@ from cyberdeck.ui.list_screen import ListItem, ListScreen
 
 
 SKIP_SECONDS = 10
+OVERLAY_SECONDS = 2.0
+
+def fmt_time(s):
+    s = max(0, int(s))
+    h, rem = divmod(s, 3600)
+    m, sec = divmod(rem, 60)
+    return f"{h}:{m:02d}:{sec:02d}" if h else f"{m}:{sec:02d}"
 
 
 def get_thumbnail(path, size=(160, 90)):
@@ -55,10 +62,16 @@ class VideoScreen:
         self.items = []
         self.player = None
         self.last_surf = None   # last frame, already scaled to the screen
+        self.pos = 0.0              # last known playback position (s)
+        self.duration = None
+        self.overlay_until = 0.0
 
 
         def on_play(path):
             self.last_surf = None
+            self.pos = 0.0
+            self.duration = None
+            self.overlay_until = 0.0
             self.player = MediaPlayer(str(path))
 
         for item in manifest:
@@ -100,48 +113,112 @@ class VideoScreen:
     def seek_by(self, delta):
         if not self.player:
             return
-        pos = self.player.get_pts() or 0
-        # absolute seek with a clamp is more reliable than relative=True near the start
-        self.player.seek(max(0, pos + delta), relative=False, accurate=False)
+        target = max(0, self.pos + delta)
+        if self.duration:
+            target = min(target, self.duration)
+        self.player.seek(target, relative=False, accurate=False)
+        self.pos = target           # update immediately so the bar moves right away
+        self.show_overlay()
 
+    def show_overlay(self):
+        self.overlay_until = time.monotonic() + OVERLAY_SECONDS
+
+    def toggle_pause(self):
+        self.player.toggle_pause()
+        self.show_overlay()
 
     def handle(self, e):
-        print('e', e)
         if e.type == pygame.QUIT:
-            self.on_stop();
+            self.on_stop()
             return
-        if e.type == pygame.KEYDOWN:
-            if e.key == pygame.K_ESCAPE:
-                self.on_stop()
-            elif e.key == pygame.K_RIGHT:
-                self.seek_by(SKIP_SECONDS)
-            elif e.key == pygame.K_LEFT:
-                self.seek_by(-SKIP_SECONDS)
-            elif e.key == pygame.K_SPACE:
-                if self.player:
-                    self.player.toggle_pause()
+
+        if self.player:
+            if e.type == pygame.KEYDOWN:
+                if e.key == pygame.K_ESCAPE:
+                    self.on_stop()
+                elif e.key == pygame.K_RIGHT:
+                    self.seek_by(SKIP_SECONDS)
+                elif e.key == pygame.K_LEFT:
+                    self.seek_by(-SKIP_SECONDS)
+                elif e.key == pygame.K_SPACE:
+                    self.toggle_pause()
+            elif e.type == pygame.MOUSEBUTTONDOWN:
+                third = self.ctx.screen.get_width() / 3
+                x = e.pos[0]
+                if x < third:
+                    self.seek_by(-SKIP_SECONDS)
+                elif x > 2 * third:
+                    self.seek_by(SKIP_SECONDS)
+                else:
+                    self.toggle_pause()
+            return  # don't let the list underneath see events during playback
+
         self.list_screen.handle(e)
+
+    def draw_progress(self):
+        if not self.duration:
+            return
+        screen = self.ctx.screen
+        sw, sh = screen.get_size()
+        theme = self.ctx.theme
+
+        # labels
+        cur_txt = theme.font.render(fmt_time(self.pos), True, (255, 255, 255))
+        tot_txt = theme.font.render(fmt_time(self.duration), True, (255, 255, 255))
+        text_h = cur_txt.get_height()
+        text_y = sh - PADDING - text_h
+
+        # bar sits just above the labels
+        bar_h = 6
+        x = PADDING
+        w = sw - PADDING * 2
+        y = text_y - 4 - bar_h
+
+        frac = max(0.0, min(1.0, self.pos / self.duration))
+
+        # dim strip behind bar and text
+        strip = pygame.Surface((sw, sh - (y - PADDING)), pygame.SRCALPHA)
+        strip.fill((0, 0, 0, 140))
+        screen.blit(strip, (0, y - PADDING))
+
+        pygame.draw.rect(screen, (60, 60, 60), (x, y, w, bar_h))
+        pygame.draw.rect(screen, theme.accent, (x, y, int(w * frac), bar_h))
+        pygame.draw.circle(screen, (255, 255, 255), (x + int(w * frac), y + bar_h // 2), bar_h)
+
+        screen.blit(cur_txt, (x, text_y))
+        screen.blit(tot_txt, (x + w - tot_txt.get_width(), text_y))
+
+        if self.player.get_pause():
+            cx, cy = sw // 2, sh // 2
+            bw, bh, gap = 10, 36, 10
+            for dx in (-gap // 2 - bw, gap // 2):
+                pygame.draw.rect(screen, (255, 255, 255), (cx + dx, cy - bh // 2, bw, bh))
 
     def draw(self, _screen):
         if self.player:
             frame, val = self.player.get_frame()
             if val == "eof":
                 self.on_stop()
+                return
             if frame is not None:
-                img, _ = frame
+                img, t = frame
+                self.pos = t
                 w, h = img.get_size()
                 surf = pygame.image.frombuffer(img.to_bytearray()[0], (w, h), "RGB")
                 self.last_surf = pygame.transform.scale(surf, self.ctx.screen.get_size())
 
-                self.ctx.screen.blit(self.last_surf, (0, 0))
-                pygame.display.flip()
+            # duration isn't always available right at open, so keep trying
+            if not self.duration:
+                self.duration = self.player.get_metadata().get("duration")
 
-            # redraw every call, so a paused (or not-yet-ready) player keeps the last frame visible
             if self.last_surf:
                 self.ctx.screen.blit(self.last_surf, (0, 0))
+                if self.player.get_pause() or time.monotonic() < self.overlay_until:
+                    self.draw_progress()
                 pygame.display.flip()
+
             if isinstance(val, float) and val > 0:
-                pygame.time.wait(int(val * 1000))
+                pygame.time.wait(int(min(val, 0.05) * 1000))
             return
 
         self.list_screen.draw()
