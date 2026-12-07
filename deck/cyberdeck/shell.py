@@ -7,14 +7,16 @@ from cyberdeck.events import LidChanged, SliderChanged, VolumeChanged
 from cyberdeck.ui.theme import H, W
 
 class Shell:
-    def __init__(self, ctx, experiences, slider_map, start, hw=None, touch=None):
+    def __init__(self, ctx, experiences, slider_map, start, hw=None, touch=None, settings=None):
         self.ctx = ctx
         self.experiences = experiences   # name -> Experience
+        self.settings = settings
         self.slider_map = slider_map     # slider index -> name
         self.start = start
         self.hw = hw                     # anything with drain() -> list of events
         self.touch = touch               # TouchTranslator for finger-event touchscreens
         self.active = None
+        self.shift_down = False
 
     def switch(self, name):
         nxt = self.experiences.get(name)
@@ -30,6 +32,9 @@ class Shell:
             return
         for ev in self.hw.drain():
             if isinstance(ev, SliderChanged):
+                if self.shift_down:
+                    self.active = self.settings
+                    continue 
                 name = self.slider_map.get(ev.index)
                 if name in self.experiences:
                     self.switch(name)
@@ -60,6 +65,10 @@ class Shell:
             while True:
                 dt = clock.tick(30) / 1000
                 for e in pygame.event.get():
+                    if e.type == pygame.KEYDOWN and (e.key == pygame.K_LSHIFT or e.key == pygame.K_RSHIFT):
+                        self.shift_down = True
+                    if e.type == pygame.KEYUP and (e.key == pygame.K_LSHIFT or e.key == pygame.K_RSHIFT):
+                        self.shift_down = False
                     if e.type == pygame.QUIT:
                         return
                     if self.touch and self.touch.owns(e):

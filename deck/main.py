@@ -1,6 +1,7 @@
 import os
 import sys
 
+
 if sys.platform.startswith("linux"):
     os.environ["SDL_AUDIODRIVER"] = "alsa"
     os.environ["AUDIODEV"] = "hdmi:CARD=vc4hdmi,DEV=0"
@@ -10,6 +11,7 @@ import pygame
 from cyberdeck.config import load_config
 from cyberdeck.context import Context
 from cyberdeck.experiences.messages import MessagesExperience
+from cyberdeck.experiences.numbers import NumbersExperience
 from cyberdeck.experiences.wikipedia import WikipediaExperience
 from cyberdeck.experiences.games import GamesExperience
 from cyberdeck.experiences.video import VideoExperience
@@ -34,15 +36,16 @@ def main():
 
     # Names must match config.slider_map. Placeholders stand in until each is built.
     experiences = {
-        "launcher": Placeholder(ctx, "launcher", (40, 60, 90)),
+        "numbers": NumbersExperience(ctx),
         "messages": MessagesExperience(ctx, make_backend(config)),
         "games": GamesExperience(ctx),
         "wikipedia": WikipediaExperience(ctx),
         "videos": VideoExperience(ctx),
     }
+    settings = Placeholder(ctx, "settings", (90, 60, 40))
     hw = KeyboardSource() if config.hw == "keyboard" else None
     touch = TouchTranslator((W, H), config.touch_cal) if config.touch == "finger" else None
-    Shell(ctx, experiences, config.slider_map, config.start, hw=hw, touch=touch).run()
+    Shell(ctx, experiences, config.slider_map, config.start, hw=hw, touch=touch, settings=settings).run()
 
 
 if __name__ == "__main__":
