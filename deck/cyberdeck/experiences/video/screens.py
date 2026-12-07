@@ -5,8 +5,11 @@ from cyberdeck.ui.theme import W, SCROLLBAR_W, PADDING
 import time
 
 from cyberdeck.experiences.video.data.manifest import manifest
-from cyberdeck.hw.gesture import Gesture
 from cyberdeck.ui.list_screen import ListItem, ListScreen
+
+
+SKIP_SECONDS = 10
+
 
 def get_thumbnail(path, size=(160, 90)):
     player = MediaPlayer(str(path), ff_opts={"an": True})
@@ -51,8 +54,11 @@ class VideoScreen:
         self.ctx = ctx
         self.items = []
         self.player = None
+        self.last_surf = None   # last frame, already scaled to the screen
+
 
         def on_play(path):
+            self.last_surf = None
             self.player = MediaPlayer(str(path))
 
         for item in manifest:
@@ -89,14 +95,31 @@ class VideoScreen:
         if self.player:
             self.player.close_player()
             self.player = None
+        self.last_surf = None
+
+    def seek_by(self, delta):
+        if not self.player:
+            return
+        pos = self.player.get_pts() or 0
+        # absolute seek with a clamp is more reliable than relative=True near the start
+        self.player.seek(max(0, pos + delta), relative=False, accurate=False)
+
 
     def handle(self, e):
+        print('e', e)
         if e.type == pygame.QUIT:
             self.on_stop();
             return
-        if e.type == pygame.KEYDOWN and e.key == pygame.K_ESCAPE:
-            self.on_stop()
-            return  
+        if e.type == pygame.KEYDOWN:
+            if e.key == pygame.K_ESCAPE:
+                self.on_stop()
+            elif e.key == pygame.K_RIGHT:
+                self.seek_by(SKIP_SECONDS)
+            elif e.key == pygame.K_LEFT:
+                self.seek_by(-SKIP_SECONDS)
+            elif e.key == pygame.K_SPACE:
+                if self.player:
+                    self.player.toggle_pause()
         self.list_screen.handle(e)
 
     def draw(self, _screen):
@@ -108,7 +131,14 @@ class VideoScreen:
                 img, _ = frame
                 w, h = img.get_size()
                 surf = pygame.image.frombuffer(img.to_bytearray()[0], (w, h), "RGB")
-                self.ctx.screen.blit(pygame.transform.scale(surf, self.ctx.screen.get_size()), (0, 0))
+                self.last_surf = pygame.transform.scale(surf, self.ctx.screen.get_size())
+
+                self.ctx.screen.blit(self.last_surf, (0, 0))
+                pygame.display.flip()
+
+            # redraw every call, so a paused (or not-yet-ready) player keeps the last frame visible
+            if self.last_surf:
+                self.ctx.screen.blit(self.last_surf, (0, 0))
                 pygame.display.flip()
             if isinstance(val, float) and val > 0:
                 pygame.time.wait(int(val * 1000))
