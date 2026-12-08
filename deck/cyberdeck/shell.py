@@ -38,7 +38,7 @@ class Shell:
                 name = self.slider_map.get(ev.index)
                 if name in self.experiences:
                     self.switch(name)
-                    self.ctx.toast(f"Slider {ev.index + 1}: {name}", 1.2)
+                    self.ctx.toast(f"{name}", 1.2)
             elif isinstance(ev, LidChanged):
                 self.ctx.lid_open = ev.open
                 self.active.on_lid(ev.open)

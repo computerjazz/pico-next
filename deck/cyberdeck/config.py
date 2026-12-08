@@ -6,7 +6,7 @@ from dotenv import load_dotenv
 
 # Slider position (0 = leftmost) -> experience name. Names with no registered
 # experience yet are ignored by the shell.
-DEFAULT_SLIDER_MAP = {0: "wikipedia", 1: "numbers", 2: "messages", 3: "games", 4: "videos"}
+DEFAULT_SLIDER_MAP = {0: "Encyclopedia", 1: "Calculator", 2: "Messages", 3: "Games", 4: "Media"}
 
 
 @dataclass(frozen=True)
@@ -41,7 +41,7 @@ def load_config():
         token=os.environ.get("DECK_TOKEN") or None,
         base=os.environ.get("DECK_BASE", "https://picopi.cc/api/deck"),
         fullscreen=os.environ.get("DECK_FULLSCREEN") == "1",
-        start=os.environ.get("DECK_START", "messages"),
+        start=os.environ.get("DECK_START", "Messages"),
         hw=os.environ.get("DECK_HW", "keyboard"),
         touch=os.environ.get("DECK_TOUCH", "mouse"),
         touch_cal=_parse_cal(os.environ.get("DECK_TOUCH_CAL")),

@@ -36,11 +36,11 @@ def main():
 
     # Names must match config.slider_map. Placeholders stand in until each is built.
     experiences = {
-        "numbers": NumbersExperience(ctx),
-        "messages": MessagesExperience(ctx, make_backend(config)),
-        "games": GamesExperience(ctx),
-        "wikipedia": WikipediaExperience(ctx),
-        "videos": VideoExperience(ctx),
+        "Calculator": NumbersExperience(ctx),
+        "Messages": MessagesExperience(ctx, make_backend(config)),
+        "Games": GamesExperience(ctx),
+        "Encyclopedia": WikipediaExperience(ctx),
+        "Media": VideoExperience(ctx),
     }
     settings = Placeholder(ctx, "settings", (90, 60, 40))
     hw = KeyboardSource() if config.hw == "keyboard" else None

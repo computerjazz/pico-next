@@ -17,7 +17,7 @@ function getResend() {
 }
 
 const MAX_BODY = 5000;
-const MAX_PER_HOUR = 20;
+const MAX_PER_HOUR = 40;
 
 export async function POST(req: NextRequest) {
   const maybeResponse = await verifyAuth(req, {
