@@ -245,7 +245,7 @@ class MailboxTab:
                 s.blit(when, (r.right - when.get_width() - 12, r.y + 8))
                 name = fit(m["from"], t.small, r.right - when.get_width() - 24 - tx)
                 s.blit(t.small.render(name, True, t.fg), (tx, r.y + 6))
-                preview = m.get("subject") or m.get("body", "")
+                preview = m.get("body", "")
                 s.blit(t.tiny.render(fit(preview, t.tiny, r.right - 12 - tx), True, t.dim), (tx, r.y + 34))
             draw_button()
             return r

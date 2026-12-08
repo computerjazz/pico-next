@@ -25,10 +25,29 @@ function senderAuthenticated(authResults: string | null, fromAddr: string) {
 
 function stripQuoted(text: string) {
   const lines = text.replace(/\r/g, "").split("\n");
-  const cut = lines.findIndex(
-    (l) => l.startsWith(">") || /^On .+wrote:$/.test(l.trim()),
-  );
-  return (cut === -1 ? lines : lines.slice(0, cut)).join("\n").trim();
+
+  const attribution = lines.findIndex((l, i) => {
+    const one = l.trim();
+    const two = `${one} ${(lines[i + 1] ?? "").trim()}`;
+    return /^On .+wrote:$/.test(one) || /^On .+wrote:$/.test(two);
+  });
+
+  const head = attribution === -1 ? lines : lines.slice(0, attribution);
+
+  // Drop quoted lines individually instead of truncating at the first one
+  const own = head.filter((l) => !l.trimStart().startsWith(">"));
+
+  let result = own.join("\n").trim();
+
+  if (!result && attribution !== -1) {
+    result = lines
+      .slice(attribution + 1)
+      .filter((l) => !l.trimStart().startsWith(">"))
+      .join("\n")
+      .trim();
+  }
+
+  return result;
 }
 
 export async function POST(req: NextRequest) {
@@ -74,7 +93,7 @@ export async function POST(req: NextRequest) {
   await db.insert(deckMessages).values({
     direction: "in",
     contactId: contact.id,
-    body,
+    body: body || "[No message here!]",
     subject,
   });
 
