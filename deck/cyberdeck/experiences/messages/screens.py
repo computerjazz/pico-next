@@ -272,12 +272,16 @@ class MailboxTab:
 
 class Compose:
     MAX = 500
+    DOUBLE_ENTER_MS = 500  # max gap between the two Enter presses
+
 
     def __init__(self, host, ctx, contact):
         self.host = host
         self.ctx = ctx
         self.contact = contact
         self.text = ""
+        self._last_enter = None  # tick of the first Enter press, or None
+
 
         send_btn_width = 120
         send_btn_h = 50
@@ -287,17 +291,27 @@ class Compose:
         self.send_btn = Button(send_rect, "Send", self._send, ctx.theme.panel)
 
     def handle(self, e):
-
         if self.back_btn.handle(e) or self.send_btn.handle(e):
             return
 
         if e.type == pygame.KEYDOWN:
+            if e.key == pygame.K_RETURN:
+                now = pygame.time.get_ticks()
+                if self._last_enter is not None and now - self._last_enter <= self.DOUBLE_ENTER_MS:
+                    self._last_enter = None
+                    self._send()
+                else:
+                    self._last_enter = now
+                    self.host.ctx.toast("Press Enter again to send")
+                return
+
+            # any other key cancels a pending first Enter
+            self._last_enter = None
+
             if e.key == pygame.K_ESCAPE:
                 self.host.pop()
             elif e.key == pygame.K_BACKSPACE:
                 self.text = self.text[:-1]
-            elif e.key == pygame.K_RETURN:
-                self._send()
             elif e.unicode and e.unicode.isprintable() and len(self.text) < self.MAX:
                 self.text += e.unicode
         elif e.type == pygame.MOUSEBUTTONDOWN and e.button == 1:

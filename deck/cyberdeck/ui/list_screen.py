@@ -36,8 +36,10 @@ class ListScreen:
     SCROLL_AMT = 30
 
     # items has is_selected, on_tap, handle, draw(screen, theme) methods
-    def __init__(self, ctx, items=[]):
+    def __init__(self, ctx, items=[], width=W, height=H):
         self.ctx = ctx
+        self.width = width
+        self.height = height
         self.player = None
         self.items = items
         self.item_y = [0] * len(self.items)
@@ -45,8 +47,8 @@ class ListScreen:
         self.scroll = Scroll()
         self.gesture = Gesture()
         self.selected_item_idx = 0
-        self.scroll_up_btn = Button((W - SCROLLBAR_W - PADDING, PADDING, SCROLLBAR_W, H // 2 - PADDING * 1.5), "^", lambda: setattr(self.scroll, "y", max(0, self.scroll.y - self.SCROLL_AMT)), color=ctx.theme.panel)
-        self.scroll_down_btn = Button((W - SCROLLBAR_W - PADDING, H // 2 + PADDING / 2, SCROLLBAR_W, H // 2 - PADDING * 1.5), "v", lambda: setattr(self.scroll, "y", self.scroll.y + self.SCROLL_AMT), color=ctx.theme.panel)
+        self.scroll_up_btn = Button((self.width - SCROLLBAR_W - PADDING, PADDING, SCROLLBAR_W, self.height // 2 - PADDING * 1.5), "^", lambda: self.move_cursor("up"), color=ctx.theme.panel)
+        self.scroll_down_btn = Button((self.width - SCROLLBAR_W - PADDING, self.height // 2 + PADDING / 2, SCROLLBAR_W, self.height // 2 - PADDING * 1.5), "v", lambda: self.move_cursor("down"), color=ctx.theme.panel)
 
     def move_cursor(self, direction: str):
         n = len(self.items)
@@ -65,12 +67,12 @@ class ListScreen:
         row_pos = self.item_y[self.selected_item_idx]
         if row_pos < 0:
             self.scroll.y = max(0, self.scroll.y + row_pos)
-        elif row_pos + item_h > H:
-            self.scroll.y = min(self.scroll.y + (row_pos + item_h - H), len(self.items) * (item_h + PADDING) + PADDING - (H))
+        elif row_pos + item_h > self.height:
+            self.scroll.y = min(self.scroll.y + (row_pos + item_h - self.height), len(self.items) * (item_h + PADDING) + PADDING - self.height)
 
 
     def handle(self, e):
-        max_scroll = max(0, len(self.items) * 70 - H)
+        max_scroll = max(0, len(self.items) * 70 - self.height)
 
         n = len(self.items)
 
