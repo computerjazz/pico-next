@@ -40,11 +40,6 @@ export async function POST(req: NextRequest) {
   if (!p) return NextResponse.json({ ok: false }, { status: 400 });
 
   const from = String(p.headerFrom ?? p.from ?? "").toLowerCase();
-  console.log("deck inbound", {
-    from,
-    authResults: p.authResults,
-    spf: p.receivedSpf,
-  }); // remove once tuned
 
   const [contact] = await db
     .select()
@@ -64,6 +59,15 @@ export async function POST(req: NextRequest) {
     .replace(/[\r\n]+/g, " ")
     .trim()
     .slice(0, 120);
+
+  console.log("deck inbound", {
+    from,
+    authResults: p.authResults,
+    spf: p.receivedSpf,
+    text: p.text,
+    body,
+    subject,
+  }); // remove once tuned
 
   if (!body && !subject) return NextResponse.json({ ok: true });
 
