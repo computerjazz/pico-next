@@ -2,6 +2,7 @@
 (host.ctx for theme/toast, host.store for data, host.push/pop to navigate)."""
 from cyberdeck.hw.gesture import Gesture
 import pygame
+import time
 
 from cyberdeck.ui.theme import H, TAB_H, W, SCROLLBAR_W
 from cyberdeck.ui.widgets import Scroll, fit, fmt_time, wrap, Button
@@ -282,7 +283,6 @@ class Compose:
         self.text = ""
         self._last_enter = None  # tick of the first Enter press, or None
 
-
         send_btn_width = 120
         send_btn_h = 50
         back_rect = pygame.Rect(5, 5, 70, TAB_H)
@@ -332,8 +332,9 @@ class Compose:
 
     def draw(self, s):
         t = self.host.ctx.theme
+        is_blink_on = ((time.monotonic() * 2) // 1) % 2 == 0
         s.blit(t.font.render(f"To: {self.contact['name']}", True, t.accent), (85, 18))
-        lines = wrap(self.text + "_", t.small, W - 40)[-7:]  # last lines that fit
+        lines = wrap(f"{self.text}{"_" if is_blink_on else ""}", t.small, W - 40)[-7:]  # last lines that fit
         for i, line in enumerate(lines):
             s.blit(t.small.render(line, True, t.fg), (20, 60 + i * 26))
         s.blit(t.tiny.render(f"{len(self.text)}/{self.MAX}", True, t.dim), (20, 285))

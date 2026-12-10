@@ -47,7 +47,8 @@ class DosBoxRunner():
             subprocess.run(cmd, check=False)
         finally:
             pygame.display.init()
-            pygame.mixer.init()
+            # no mixer.init(): leave the audio device free for ffpyplayer
+            # pygame.mixer.init()
             self.ctx.screen = open_display(self.ctx.config)
             pygame.event.clear()
 
