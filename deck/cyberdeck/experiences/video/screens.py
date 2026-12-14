@@ -4,8 +4,13 @@ from cyberdeck.ui.widgets import Button
 from cyberdeck.ui.theme import W, SCROLLBAR_W, PADDING
 import time
 
+import hashlib, os
+from pathlib import Path
+
 from cyberdeck.experiences.video.data.manifest import manifest
 from cyberdeck.ui.list_screen import ListItem, ListScreen
+
+THUMB_DIR = Path.home() / ".cache/cyberdeck/thumbs"
 
 
 SKIP_SECONDS = 10
@@ -17,6 +22,17 @@ def fmt_time(s):
     m, sec = divmod(rem, 60)
     return f"{h}:{m:02d}:{sec:02d}" if h else f"{m}:{sec:02d}"
 
+def cached_thumbnail(path, size):
+    st = os.stat(path)
+    key = hashlib.sha1(f"{path}:{st.st_mtime_ns}:{size}".encode()).hexdigest()
+    f = THUMB_DIR / f"{key}.png"
+    if f.exists():
+        return pygame.image.load(str(f)).convert()
+    surf = get_thumbnail(path, size)
+    if surf:
+        THUMB_DIR.mkdir(parents=True, exist_ok=True)
+        pygame.image.save(surf, str(f))
+    return surf
 
 def get_thumbnail(path, size=(160, 90)):
     player = MediaPlayer(str(path), ff_opts={"an": True})
@@ -81,7 +97,7 @@ class VideoScreen:
             btn_x = thumb_size + PADDING * 2
             btn_w =  W - btn_x - SCROLLBAR_W - PADDING * 2
             btn = Button((btn_x, 0, btn_w, btn_h), title, lambda i=item: on_play(path=i["path"]), text_size="tiny")
-            thumb = get_thumbnail(path=item["path"], size=(thumb_size, thumb_size))
+            thumb = cached_thumbnail(path=item["path"], size=(thumb_size, thumb_size))
 
             def draw_btn(button=btn, th=thumb, y=0, is_selected=False):
                 ctx.screen.blit(th, (PADDING, y))
